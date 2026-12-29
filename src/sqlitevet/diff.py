@@ -79,6 +79,18 @@ def _diff_table(old: TableInfo, new: TableInfo) -> dict[str, Any] | None:
         if ca.pk != cb.pk:
             changes.append(f"pk {ca.pk} → {cb.pk}")
             level = "breaking"
+        if ca.generated != cb.generated:
+            if ca.generated is None:
+                changes.append(f"now generated ({cb.generated}), INSERT and UPDATE cannot set this column")
+                level = "breaking"
+            elif cb.generated is None:
+                changes.append(f"no longer generated ({ca.generated}), check writers that omit this column")
+                if cb.notnull and (cb.default is None or cb.default.strip().upper() == "NULL"):
+                    level = "breaking"
+                elif level == "safe":
+                    level = "warning"
+            else:
+                changes.append(f"generated storage {ca.generated} → {cb.generated}")
         if changes:
             modified_cols.append({"column": cname, "changes": changes, "risk": level})
             if level in {"breaking", "warning"}:

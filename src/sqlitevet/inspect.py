@@ -45,6 +45,7 @@ class ColumnInfo:
     notnull: bool
     default: str | None
     pk: int
+    generated: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -54,6 +55,7 @@ class ColumnInfo:
             "notnull": self.notnull,
             "default": self.default,
             "pk": self.pk,
+            **({"generated": self.generated} if self.generated else {}),
         }
 
 
@@ -253,6 +255,7 @@ def inspect_database(
             else:
                 column_rows = conn.execute(f"PRAGMA table_info({qname});").fetchall()
             for col in column_rows:
+                hidden = int(col["hidden"]) if "hidden" in col.keys() else 0
                 tinfo.columns.append(
                     ColumnInfo(
                         cid=int(col["cid"]),
@@ -261,6 +264,7 @@ def inspect_database(
                         notnull=bool(col["notnull"]),
                         default=None if col["dflt_value"] is None else str(col["dflt_value"]),
                         pk=int(col["pk"]),
+                        generated={2: "VIRTUAL", 3: "STORED"}.get(hidden),
                     )
                 )
 

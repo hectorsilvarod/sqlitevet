@@ -161,6 +161,8 @@ Useful flags:
 
 Compares tables, columns, indexes, foreign keys, `STRICT` mode, views, and triggers between two SQLite databases and flags **breaking** changes (dropped tables/columns, added `NOT NULL` columns without a `DEFAULT`, tightened `NOT NULL`, primary key changes) and **warnings** (type or default changes, dropped or downgraded `UNIQUE` indexes).
 
+Changing an existing column to a generated column breaks direct writes. Switching back is breaking when writers must supply a new value and a warning otherwise. A change between `VIRTUAL` and `STORED` alone is reported without blocking CI. The diff does not compare generation expressions.
+
 ```sh
 sqlitevet diff app_v1.db app_v2.db
 ```
