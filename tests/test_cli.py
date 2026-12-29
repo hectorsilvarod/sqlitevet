@@ -6,6 +6,7 @@ import contextlib
 import io
 import json
 import os
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -75,6 +76,41 @@ class TestCli(unittest.TestCase):
             code, out, _ = _run_cli(["diff", v1, v1, "--fail-on-breaking"])
             self.assertEqual(code, 0)
             self.assertIn("No schema differences found.", out)
+
+    @unittest.skipUnless(sqlite3.sqlite_version_info >= (3, 31, 0), "Generated columns require SQLite 3.31+")
+    def test_diff_detects_changes_to_column_writability(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            def database(name: str, total: str) -> str:
+                path = str(Path(tmp) / (name + ".db"))
+                with contextlib.closing(sqlite3.connect(path)) as conn:
+                    conn.execute(f"CREATE TABLE lines(qty INT, price INT, total INT {total})")
+                return path
+
+            writable = database("writable", "NOT NULL")
+            virtual = database("virtual", "AS (qty * price) VIRTUAL NOT NULL")
+            stored = database("stored", "AS (qty * price) STORED NOT NULL")
+            for generated in (virtual, stored):
+                with self.subTest(generated=generated):
+                    with contextlib.closing(sqlite3.connect(generated)) as conn:
+                        with self.assertRaises(sqlite3.OperationalError):
+                            conn.execute("INSERT INTO lines(qty, price, total) VALUES (3, 10, 30)")
+                    for old, new in ((writable, generated), (generated, writable)):
+                        code, out, _ = _run_cli(["diff", old, new, "--fail-on-breaking", "--json"])
+                        self.assertEqual(code, 1)
+                        result = json.loads(out)
+                        self.assertEqual(result["breaking_count"], 1)
+                        self.assertEqual(result["risks"][0]["target"], "lines.total")
+                        self.assertIn("generated", result["risks"][0]["message"])
+
+            code, out, _ = _run_cli(["diff", virtual, stored, "--fail-on-breaking"])
+            self.assertEqual(code, 0)
+            self.assertIn("VIRTUAL", out)
+            self.assertIn("STORED", out)
+
+            optional = database("optional", "DEFAULT 0")
+            code, out, _ = _run_cli(["diff", stored, optional, "--fail-on-breaking", "--json"])
+            self.assertEqual(code, 0)
+            self.assertEqual(json.loads(out)["warning_count"], 1)
 
     def test_profile_and_table_filter(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
