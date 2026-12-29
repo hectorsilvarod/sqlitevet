@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sqlitevet"
+version = "0.1.0"
+description = "Zero-dependency read-only CLI to audit SQLite health, diff schemas for breaking changes, profile data, and export offline HTML docs with an ER diagram."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.9"
+authors = [
+    { name = "hectorsilvarod" }
+]
+keywords = ["sqlite", "database", "linter", "schema", "diff", "er-diagram", "data-dictionary", "cli", "zero-dependency"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Database",
+    "Topic :: Software Development :: Quality Assurance",
+    "Topic :: Software Development :: Documentation",
+]
+dependencies = []
+
+[project.scripts]
+sqlitevet = "sqlitevet.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
