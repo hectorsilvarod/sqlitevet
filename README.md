@@ -1,6 +1,14 @@
 # sqlitevet
 
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/)
+[![Zero dependencies](https://img.shields.io/badge/runtime%20dependencies-zero-brightgreen.svg)](pyproject.toml)
+
 **Zero-dependency, read-only CLI to audit SQLite health, diff schemas for breaking changes, profile data, and export offline HTML docs with an ER diagram.**
+
+![sqlitevet demo: auditing a database, comparing two schemas, and generating an offline HTML report](docs/assets/demo.gif)
+
+Recorded with the [sample databases](#quickstart). `head` shows the first lines of the longer audit and diff output; the final checksum check confirms that neither database changed. Colors were added for the recording.
 
 ## Highlights
 
@@ -11,19 +19,27 @@
 
 ## Install
 
-Requires **Python 3.9+**.
+Requires **Python 3.9 or newer**. No other Python packages are needed to run sqlitevet. This release is distributed through GitHub and is not published on PyPI.
 
-Install from GitHub:
+Install version 0.1.0 directly from GitHub (requires Git):
+
+```sh
+pip install git+https://github.com/hectorsilvarod/sqlitevet@v0.1.0
+```
+
+Or install the prebuilt wheel from the [v0.1.0 release](https://github.com/hectorsilvarod/sqlitevet/releases/tag/v0.1.0) (no Git required):
+
+```sh
+pip install https://github.com/hectorsilvarod/sqlitevet/releases/download/v0.1.0/sqlitevet-0.1.0-py3-none-any.whl
+```
+
+Use a virtual environment if your system restricts installing packages globally. For example, create one with `python3 -m venv .venv` and activate it before running pip.
+
+From a source checkout:
 
 ```sh
 git clone https://github.com/hectorsilvarod/sqlitevet.git
 cd sqlitevet
-pip install .
-```
-
-Or, from an existing local copy:
-
-```sh
 pip install .
 ```
 
@@ -40,6 +56,20 @@ Check version:
 ```sh
 sqlitevet --version
 ```
+
+## Why sqlitevet?
+
+Use sqlitevet when you want to check an existing SQLite database without changing it. With nothing but Python 3.9+, you can run it directly from a cloned copy of this repository without installing anything. You can find problems, compare two versions of the database structure, and produce one self-contained HTML report with an entity-relationship (ER) diagram that you can open offline or send to someone else. JSON output and failure exit codes also make it easy to run these checks automatically.
+
+| Tool | What it does well | Choose it over sqlitevet when… |
+| ---- | ----------------- | -------------------------------- |
+| [sqlite-utils](https://github.com/simonw/sqlite-utils) | A Python CLI and library for importing CSV and JSON data, running SQL, analyzing tables, transforming schemas, and applying migrations. | You want to create, import, transform, or migrate data, or control SQLite from your own Python program. |
+| [Datasette](https://docs.datasette.io/) | Turns data into an interactive website and JSON API for exploring and publishing it. It serves read-only SQL queries by default. | You want people to browse rows, run their own queries, or access the data through a web API. |
+| [sqldiff](https://www.sqlite.org/sqldiff.html) | The official SQLite utility compares database contents and outputs SQL that transforms one database into another. It also has a schema-only summary option. | You need to see exactly which rows were inserted, updated, or deleted, or get SQL that applies those data changes. sqlitevet compares structure only. |
+| [SchemaSpy](https://github.com/schemaspy/schemaspy) | A Java application that generates HTML documentation and ER diagrams for many database systems, and reports design anomalies such as missing indexes. | You document PostgreSQL, MySQL, or other databases alongside SQLite, or want a full browsable documentation site. |
+| [DB Browser for SQLite](https://sqlitebrowser.org/) | A desktop application with a spreadsheet-like interface for creating and designing databases, editing and searching records, importing and exporting data, and running SQL queries. | You prefer a visual interface or need to edit the database by hand. |
+
+These tools complement each other: you can audit a database with sqlitevet, then apply the fixes you choose with sqlite-utils or DB Browser for SQLite. sqlitevet does not edit databases, compare row-by-row data, generate migrations, or support databases other than SQLite.
 
 ## Quickstart
 
@@ -221,6 +251,8 @@ sqlitevet doc app_v2.db --diff app_v1.db -o app_v2.schema.html
 Wrote app_v2.schema.html
 ```
 
+![Offline sqlitevet HTML report showing the ER diagram for the sample database](docs/assets/html-report.png)
+
 Useful flags:
 
 - `--diff OLD_DB` — include a **Schema Diff** tab comparing `OLD_DB` to `DATABASE`
@@ -250,7 +282,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install sqlitevet
-        run: pip install git+https://github.com/hectorsilvarod/sqlitevet.git
+        run: pip install git+https://github.com/hectorsilvarod/sqlitevet.git@v0.1.0
 
       - name: Audit target database
         run: sqlitevet audit path/to/new.db --fail-on high

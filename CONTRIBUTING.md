@@ -30,3 +30,24 @@ python3 examples/make_examples.py examples
 ## Continuous integration
 
 To enable CI, move `docs/ci-workflow.yml` to `.github/workflows/ci.yml` and push with credentials that have the GitHub `workflow` scope.
+
+## Building a release
+
+```sh
+python -m venv .venv
+. .venv/bin/activate
+python -m pip install build twine
+python -m build
+python -m twine check dist/*
+```
+
+This creates a source distribution (`.tar.gz`) and a wheel (`.whl`) in `dist/`. Tagged releases are published on GitHub with both files attached.
+
+## Future PyPI publishing
+
+sqlitevet is currently distributed only through GitHub Releases. If the maintainer later decides to publish to PyPI:
+
+1. The maintainer creates their own [PyPI](https://pypi.org/) account and checks that the name `sqlitevet` is available. A dedicated test account can also be created on [TestPyPI](https://test.pypi.org/).
+2. Build and check fresh distributions as shown above. Test the upload on TestPyPI first with `python -m twine upload --repository testpypi dist/*`, then install from TestPyPI in a clean environment and run `sqlitevet --version`.
+3. With the maintainer's approval, upload using `python -m twine upload dist/*` and a project-scoped API token, or use [PyPI Trusted Publishing](https://docs.pypi.org/trusted-publishers/) from a GitHub Actions workflow. Store any token outside the repository.
+4. Add the `pip install sqlitevet` instructions to the README. PyPI does not allow reusing a version number after it has been uploaded, so every later upload needs a new version.
